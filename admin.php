@@ -1252,16 +1252,38 @@ elseif ($datain == "systemsms") {
     sendmessage($from_id, $textbotlang['Admin']['Product']['askNote'], $backadmin, 'HTML');
     step('endstep', $from_id);
 } elseif ($user['step'] == "getlimitipovira") {
+    $userdata = json_decode($user['Processing_value'], true);
+    $panel = select("marzban_panel", "type,version_panel", "name_panel", $userdata['Location'], "select");
+    $isPasarGuard = $panel && $panel['type'] == "marzban" && (string) ($panel['version_panel'] ?? '0') === "1";
+    if (($userdata['Location'] ?? '') === '/all') {
+        $checkPasarGuard = $pdo->query("SELECT COUNT(*) FROM marzban_panel WHERE type = 'marzban' AND version_panel = '1' AND status = 'active'");
+        $isPasarGuard = (int) $checkPasarGuard->fetchColumn() > 0;
+    }
     if (!ctype_digit($text) || (int) $text > 1000) {
-        sendmessage($from_id, $textbotlang['Admin']['Product']['invalidDeviceLimit'], $backadmin, 'HTML');
+        $errorText = $isPasarGuard ? $textbotlang['Admin']['Product']['invalidDeviceLimitPasarGuard'] : $textbotlang['Admin']['Product']['invalidDeviceLimit'];
+        sendmessage($from_id, $errorText, $backadmin, 'HTML');
         return;
     }
     savedata("save", "limit_ip", (int) $text);
-    savedata("save", "data_limit_reset", "no_reset");
-    sendmessage($from_id, $textbotlang['Admin']['Product']['askNote'], $backadmin, 'HTML');
+    if (!$isPasarGuard) {
+        savedata("save", "data_limit_reset", "no_reset");
+    }
+    sendmessage($from_id, $textbotlang['Admin']['Product']['askNote2'], $backadmin, 'HTML');
     step('endstep', $from_id);
 } elseif ($user['step'] == "getnote") {
     savedata("save", "data_limit_reset", $text);
+    $userdata = json_decode($user['Processing_value'], true);
+    $panel = select("marzban_panel", "type,version_panel", "name_panel", $userdata['Location'], "select");
+    $isPasarGuard = $panel && $panel['type'] == "marzban" && (string) ($panel['version_panel'] ?? '0') === "1";
+    if (($userdata['Location'] ?? '') === '/all') {
+        $checkPasarGuard = $pdo->query("SELECT COUNT(*) FROM marzban_panel WHERE type = 'marzban' AND version_panel = '1' AND status = 'active'");
+        $isPasarGuard = (int) $checkPasarGuard->fetchColumn() > 0;
+    }
+    if ($isPasarGuard) {
+        sendmessage($from_id, $textbotlang['Admin']['Product']['askDeviceLimitPasarGuard'], $backadmin, 'HTML');
+        step('getlimitipovira', $from_id);
+        return;
+    }
     sendmessage($from_id, $textbotlang['Admin']['Product']['askNote2'], $backadmin, 'HTML');
     step('endstep', $from_id);
 } elseif ($user['step'] == "endstep") {
